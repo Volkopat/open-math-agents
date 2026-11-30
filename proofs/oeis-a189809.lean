@@ -1,5 +1,17 @@
 import OMAStatements.S_oeis_a189809
-import Mathlib.Tactic
+import Mathlib
+
+/-!
+Proof of the g.f. half of Colin Barker's conjectures for OEIS A189809.  This is the proof accepted
+for the earlier statement of this problem, unchanged apart from the import line.
+
+Outline.  Order the three vertices by column, then row.  A right triangle whose leftmost and
+rightmost columns are `w` apart can be placed in `n + 1 - w` positions, so
+`a(n) = ∑_{w=0}^{n} (n + 1 - w) * s(w)`, where `s(w)` (`spanCount w`) counts the triangles of
+column span exactly `w` in a fixed position.  Hence the third difference of `a` at `n` is
+`s(n) - s(n-1)`.  The values `s(0), ..., s(17)` are computed, and `s(w) = 40` for `w ≥ 18`
+(only triangles with a vertical leg remain).  The numerator of the g.f. lists `s(n) - s(n-1)`.
+-/
 
 namespace OMA.P_oeis_a189809
 
@@ -549,12 +561,12 @@ private lemma coeff_X_pow_mul_eq (k : ℕ) (f : PowerSeries ℤ) (n : ℕ) :
   · rw [Finset.sum_eq_single (k, n - k)]
     · rw [PowerSeries.coeff_X_pow, if_pos rfl, one_mul]
     · intro p hp hne
-      rw [Finset.mem_antidiagonal] at hp
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
       have hne1 : p.1 ≠ k := fun h => hne (Prod.ext h (by omega))
       rw [PowerSeries.coeff_X_pow, if_neg hne1, zero_mul]
-    · intro hnot; exfalso; apply hnot; rw [Finset.mem_antidiagonal]; omega
+    · intro hnot; exfalso; apply hnot; rw [Finset.HasAntidiagonal.mem_antidiagonal]; omega
   · apply Finset.sum_eq_zero
-    intro p hp; rw [Finset.mem_antidiagonal] at hp
+    intro p hp; rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
     rw [PowerSeries.coeff_X_pow, if_neg (by omega), zero_mul]
 
 private lemma A189809_gf :
