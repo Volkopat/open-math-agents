@@ -1,7 +1,11 @@
 import OMAStatements.S_oeis_a361047
+import Mathlib
 
 /-!
-Proof of the OEIS A361047 conjecture (Paul D. Hanna).
+Proof of the index-corrected OEIS A361047 conjecture (Paul D. Hanna): the terms counted from 0,
+`a(m + 1) = [x^(2*m+1)] A(x)`, are `1 mod 3` exactly for `m = (3^k - 1)/2` and `0 mod 3` otherwise.
+The argument is the one of the proof accepted for the earlier statement of this problem; only the
+last step (the entry's offset-1 indexing `a(n) = [x^(2*n-1)] A(x)`) is new.
 
 1. Existence of `A` satisfying `SatisfiesA361047` via structural list recursion:
    Let `G(A) = X - X^3 * (derivPS A)^2`. Since `G(A) = X + O(X^3)`, for `n ≥ 2`:
@@ -445,7 +449,12 @@ private lemma zmod3_eq_iff_mod3 (z : ℤ) (c : ℤ) (hc0 : 0 ≤ c) (hc3 : c < 3
     exact sub_eq_zero.mp h0
 
 open Classical in
-theorem solve : type_of% @OMA.S_oeis_a361047.main := by
+private lemma core :
+    (∃ A : PowerSeries ℤ, SatisfiesA361047 A) ∧
+    (∀ A : PowerSeries ℤ, SatisfiesA361047 A →
+      ∀ n : ℕ,
+        (A.coeff (2 * n + 1) % 3 = 1 ↔ ∃ k : ℕ, n = (3 ^ k - 1) / 2) ∧
+        ((¬ ∃ k : ℕ, n = (3 ^ k - 1) / 2) → A.coeff (2 * n + 1) % 3 = 0)) := by
   refine ⟨exists_solution, fun A hA n => ?_⟩
   obtain ⟨hH0, hH1, hH⟩ := map3_satisfies hA
   obtain ⟨hF0, hF1, hF⟩ := target_mod3_satisfies
@@ -472,7 +481,22 @@ theorem solve : type_of% @OMA.S_oeis_a361047.main := by
       (zmod3_eq_iff_mod3 (A.coeff (2 * n + 1)) 0 (by omega) (by omega)).mp (by simpa using hcoeff)
     exact ⟨⟨fun hm1 => by omega, fun h => (hex h).elim⟩, fun _ => hm0⟩
 
+/-- The same in the entry's indexing `a(n) = [x^(2*n-1)] A(x)`, at `n = m + 1`. -/
+private lemma shifted :
+    (∃ A : PowerSeries ℤ, SatisfiesA361047 A) ∧
+    (∀ A : PowerSeries ℤ, SatisfiesA361047 A →
+      ∀ m : ℕ,
+        (a361047 A (m + 1) % 3 = 1 ↔ ∃ k : ℕ, m = (3 ^ k - 1) / 2) ∧
+        ((¬ ∃ k : ℕ, m = (3 ^ k - 1) / 2) → a361047 A (m + 1) % 3 = 0)) := by
+  refine ⟨core.1, fun A hA m => ?_⟩
+  have h := core.2 A hA m
+  have e : a361047 A (m + 1) = A.coeff (2 * m + 1) := by
+    unfold a361047
+    rw [show 2 * (m + 1) - 1 = 2 * m + 1 by omega]
+  rw [e]
+  exact h
+
 end A361047Proof
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a361047.main :=
-  A361047Proof.solve
+theorem OMA.solution : type_of% @OMA.S_oeis_a361047.main := by
+  exact A361047Proof.shifted
