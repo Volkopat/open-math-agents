@@ -15,7 +15,7 @@ provide an explicit invertible matrix $P$ with $A = P A^{\top} P^{-1}$.
 What `main` states: the theorem itself, over an arbitrary field, in the explicit form asked for
 (the last requirement of the question): for every square matrix over a field there is an
 invertible matrix `P` with `A = P * Aᵀ * P⁻¹`. Here `Aᵀ` is `Matrix.transpose A`, and invertibility is
-`IsUnit P.det`. This is the precise mathematical content; the informal "elementary" constraints on
+`IsUnit P.det`. This is the precise mathematical content; the informal elementary constraints on
 the proof (no SNF, no Jordan form, no invariant factors) are a requirement on the proof, not on the
 statement, so they are recorded here in words but not encoded.
 
