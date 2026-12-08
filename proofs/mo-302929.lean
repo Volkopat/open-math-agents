@@ -48,7 +48,8 @@ instance : Lattice Face where
   inf_le_right := by decide
   le_inf := by decide
 
-instance (x y : Face) : Decidable (x ≤ y) := inferInstanceAs (Decidable (Face.below x y))
+instance (x y : Face) : Decidable (x ≤ y) :=
+  inferInstanceAs (Decidable (Face.below x y))
 
 private instance (x : Face) : Decidable (SupIrred x) := by
   unfold SupIrred IsMin
@@ -58,8 +59,11 @@ private instance (x : Face) : Decidable (InfIrred x) := by
   unfold InfIrred IsMax
   infer_instance
 
-theorem face_supIrred_iff : ∀ x : Face, SupIrred x ↔ ∃ i : Fin 4, x = Face.vertex i := by decide
-theorem face_infIrred_iff : ∀ x : Face, InfIrred x ↔ ∃ i : Fin 4, x = Face.edge i := by decide
+theorem face_supIrred_iff : ∀ x : Face, SupIrred x ↔ ∃ i : Fin 4, x = Face.vertex i := by
+  decide
+
+theorem face_infIrred_iff : ∀ x : Face, InfIrred x ↔ ∃ i : Fin 4, x = Face.edge i := by
+  decide
 
 theorem face_joinCount : JoinCount Face = 4 := by
   unfold JoinCount
@@ -116,6 +120,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_302929.main) := by
   have ha : Admissible Face 2 2 :=
     ⟨square_vc, by rw [face_joinCount], by rw [face_meetCount]⟩
   have hsize := (h 2 2 (by decide) (by decide)).2 Face ha
-  have hg : Nat.card (Grid 2 2) = 9 := by rw [Nat.card_eq_fintype_card]; decide
+  have hg : Nat.card (Grid 2 2) = 9 := by
+    rw [Nat.card_eq_fintype_card]
+    decide
   rw [face_card, hg] at hsize
   omega
