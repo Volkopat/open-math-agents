@@ -4,37 +4,43 @@ open OMA.S_mo_264852
 open Matrix
 
 theorem OMA.solution : type_of% @OMA.S_mo_264852.main := by
-  classical
-  intro n m A B C hA hC hCunit
-  have hCi : C⁻¹.PosDef :=
-    (hC.posDef_iff_isUnit.mpr ((isUnit_iff_isUnit_det C).mpr hCunit)).inv
-  rw [isUnit_iff_ne_zero]
-  change (¬ (A + B * C⁻¹ * Bᵀ).det = 0) ↔ _
-  rw [← exists_mulVec_eq_zero_iff]
+  intro n m A B C hA hC hCd
+  have hCi : C⁻¹.PosSemidef := hC.inv
+  have hS : ∀ z : Fin n → ℝ, (A + B * C⁻¹ * Bᵀ) *ᵥ z
+      = A *ᵥ z + B *ᵥ (C⁻¹ *ᵥ (Bᵀ *ᵥ z)) := by
+    intro z
+    rw [add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
+  rw [← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit]
   constructor
-  · intro h x hx hy
-    by_contra hn
-    apply h
-    refine ⟨x, hn, ?_⟩
-    rw [add_mulVec, hx, ← mulVec_mulVec, ← mulVec_mulVec, hy]
-    simp
-  · intro h
-    rintro ⟨x, hn, hx⟩
-    have hq : x ⬝ᵥ ((A + B * C⁻¹ * Bᵀ) *ᵥ x) =
-        x ⬝ᵥ (A *ᵥ x) + (Bᵀ *ᵥ x) ⬝ᵥ (C⁻¹ *ᵥ (Bᵀ *ᵥ x)) := by
-      rw [add_mulVec, dotProduct_add, ← mulVec_mulVec, ← mulVec_mulVec,
-        dotProduct_mulVec x B, ← mulVec_transpose]
-    have h1 : 0 ≤ x ⬝ᵥ (A *ᵥ x) := by
-      simpa only [star_trivial] using hA.dotProduct_mulVec_nonneg x
-    have h2 : 0 ≤ (Bᵀ *ᵥ x) ⬝ᵥ (C⁻¹ *ᵥ (Bᵀ *ᵥ x)) := by
-      simpa only [star_trivial] using hCi.posSemidef.dotProduct_mulVec_nonneg (Bᵀ *ᵥ x)
-    rw [hx, dotProduct_zero] at hq
-    have ha : A *ᵥ x = 0 := (hA.dotProduct_mulVec_zero_iff x).mp (by
-      rw [star_trivial]
-      linarith)
-    have hb : Bᵀ *ᵥ x = 0 := by
-      by_contra hb
-      have hp := hCi.dotProduct_mulVec_pos hb
-      rw [star_trivial] at hp
-      linarith
-    exact hn (h x ha hb)
+  · intro hinj x hAx hBx
+    apply hinj
+    rw [hS, hAx, hBx, mulVec_zero, mulVec_zero, add_zero, mulVec_zero]
+  · intro h x y hxy
+    have key : ∀ z : Fin n → ℝ, (A + B * C⁻¹ * Bᵀ) *ᵥ z = 0 → z = 0 := by
+      intro z hz
+      have h0 : z ⬝ᵥ (A *ᵥ z) + (Bᵀ *ᵥ z) ⬝ᵥ (C⁻¹ *ᵥ (Bᵀ *ᵥ z)) = 0 := by
+        have := congrArg (fun v => z ⬝ᵥ v) hz
+        simp only [hS, dotProduct_add, dotProduct_zero] at this
+        have e : z ⬝ᵥ (B *ᵥ (C⁻¹ *ᵥ (Bᵀ *ᵥ z))) = (Bᵀ *ᵥ z) ⬝ᵥ (C⁻¹ *ᵥ (Bᵀ *ᵥ z)) := by
+          rw [dotProduct_mulVec, mulVec_transpose]
+        rw [e] at this
+        exact this
+      have n1 : 0 ≤ z ⬝ᵥ (A *ᵥ z) := by
+        simpa using hA.dotProduct_mulVec_nonneg z
+      have n2 : 0 ≤ (Bᵀ *ᵥ z) ⬝ᵥ (C⁻¹ *ᵥ (Bᵀ *ᵥ z)) := by
+        simpa using hCi.dotProduct_mulVec_nonneg (Bᵀ *ᵥ z)
+      have e1 : z ⬝ᵥ (A *ᵥ z) = 0 := by linarith
+      have e2 : (Bᵀ *ᵥ z) ⬝ᵥ (C⁻¹ *ᵥ (Bᵀ *ᵥ z)) = 0 := by linarith
+      have hAz : A *ᵥ z = 0 := by
+        have := (hA.dotProduct_mulVec_zero_iff z).1 (by simpa using e1)
+        exact this
+      have hBz : Bᵀ *ᵥ z = 0 := by
+        have := (hCi.dotProduct_mulVec_zero_iff (Bᵀ *ᵥ z)).1 (by simpa using e2)
+        have hc : C *ᵥ (C⁻¹ *ᵥ (Bᵀ *ᵥ z)) = Bᵀ *ᵥ z := by
+          rw [mulVec_mulVec, mul_nonsing_inv C hCd, one_mulVec]
+        rw [← hc, this, mulVec_zero]
+      exact h z hAz hBz
+    have : (A + B * C⁻¹ * Bᵀ) *ᵥ (x - y) = 0 := by
+      rw [mulVec_sub]
+      exact sub_eq_zero.2 hxy
+    exact sub_eq_zero.1 (key _ this)
